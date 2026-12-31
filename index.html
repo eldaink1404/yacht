@@ -22,10 +22,11 @@ button{min-height:44px;border:0;border-radius:10px;cursor:pointer;touch-action:m
 button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
 button:disabled{opacity:.4;cursor:default}
 header{display:flex;align-items:center;gap:8px;color:#fff}
-header button{background:rgba(255,255,255,.17);color:#fff;font-size:15px;white-space:nowrap}
+header button,#rule{background:rgba(255,255,255,.17);color:#fff;font-size:15px;white-space:nowrap}
 #inv{background:#fff;color:#1f4fd6;font-weight:600}
-#st{color:#fff;margin:10px 0 0;font-size:18px;font-weight:600}
-#net{color:#dfe6ff;margin:0 0 10px;font-size:14px}
+#bar{display:flex;align-items:center;gap:10px;margin:10px 0}#bar div{flex:1}
+#st{color:#fff;margin:0;font-size:18px;font-weight:600}
+#net{color:#dfe6ff;margin:0;font-size:14px}
 table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;background:var(--paper);border-radius:14px;overflow:hidden}
 th,td{padding:0;border-bottom:1px solid var(--line);text-align:center;height:44px}
 tr:last-child>*{border-bottom:0}
@@ -51,10 +52,15 @@ svg{display:block;width:100%;max-width:54px;margin:auto}
 .a{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.a button{flex:1}
 .p{background:var(--btn);color:#fff;font-weight:600}
 input{width:100%;height:48px;border:1px solid var(--soft);border-radius:10px;background:none;padding:0 12px;margin-bottom:8px}
+h3{font-size:18px;margin:18px 0 6px}
+.ru ol,.ru ul{margin:0;padding-left:22px}.ru li{margin-bottom:6px}
+.ex{border-top:1px solid var(--line);padding:10px 0}.ex div{display:flex;justify-content:space-between;gap:8px;font-weight:600}.ex div b{color:var(--red);white-space:nowrap}
+.ex p{margin:2px 0 6px;font-size:15px}.ex svg{display:inline-block;width:32px;margin-right:4px}
+.stk{position:sticky;bottom:-18px;background:var(--paper);padding:10px 0 18px;margin-bottom:-18px}
 .r{display:flex;gap:8px;align-items:center;margin-bottom:8px}.r b{flex:1;font-weight:600}
 </style></head><body><main>
 <header><h1>야추 점수판</h1><button id="inv" hidden>초대</button><button id="undo" hidden>되돌리기</button><button id="menu" hidden>메뉴</button></header>
-<p id="st" aria-live="polite"></p><p id="net"></p>
+<div id="bar"><div><p id="st" aria-live="polite"></p><p id="net"></p></div><button id="rule">룰 설명</button></div>
 <section id="lobby">
   <h2 id="lt">방 만들기</h2><p id="lp">방을 만든 뒤 초대 링크를 톡방에 보내면 돼요.</p>
   <form id="jf"><input id="nm" maxlength="8" placeholder="내 이름" aria-label="내 이름" autocomplete="off"><div class="a"><button class="p" id="jb">방 만들기</button></div></form>
@@ -68,7 +74,7 @@ input{width:100%;height:48px;border:1px solid var(--soft);border-radius:10px;bac
 // 실시간 중계 서버(무료 공개 MQTT). 둘 다 동시에 써서 하나가 멈춰도 계속 돼요.
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const MAX=6;
-const $=i=>document.getElementById(i);
+const $=i=>document.getElementById(i),D=$('dlg');
 const C=[['1','에이스','1의 합'],['2','듀스','2의 합'],['3','트레이','3의 합'],['4','포','4의 합'],['5','파이브','5의 합'],['6','식스','6의 합'],
 ['ch','초이스','눈 합계'],['fk','포카드','4개 같으면'],['fh','풀하우스','3개+2개'],['ss','S. 스트레이트','15점'],['ls','L. 스트레이트','30점'],['ya','야추','50점']];
 const RULE={ch:'주사위 5개를 모두 더해요.',fk:'같은 눈이 4개 이상이면 5개를 모두 더해요.',fh:'같은 눈 3개와 2개면 5개를 모두 더해요.',ss:'이어지는 눈 4개 (예: 1·2·3·4)',ls:'이어지는 눈 5개 (예: 2·3·4·5·6)',ya:'5개가 모두 같은 눈'};
@@ -149,8 +155,8 @@ const mine=id=>id===me||id[0]==='0'; // 0으로 시작 = 폰 없는 사람
 function draw(){
   const P=players(),inn=!!me&&P.some(p=>p.id===me);
   $('lobby').hidden=inn;$('tb').hidden=!inn;for(const i of['inv','undo','menu'])$(i).hidden=!inn;
-  if(!inn){$('st').textContent='';if($('dlg').open)$('dlg').close();lobby(P);return}
-  if(lastG!==undefined&&lastG!==G()){log=[];if($('dlg').open)$('dlg').close()}lastG=G();
+  if(!inn){$('st').textContent='';if(D.open&&!D.querySelector('.ru'))D.close();lobby(P);return}
+  if(lastG!==undefined&&lastG!==G()){log=[];if(D.open&&!D.querySelector('.ru'))D.close()}lastG=G();
   const f=document.activeElement&&document.activeElement.id,ov=over(P),w=ov?winners(P):[],c=P.map(p=>cnt(p.id)),t=ov?null:P[c.indexOf(Math.min(...c))];
   const now=p=>p===t||w.includes(p)?'now':'';
   $('hd').innerHTML='<tr><th>족보</th>'+P.map(p=>`<th class="${now(p)}">${esc(p.n)}<small>${p.id===me?'나 · ':''}${val('w|'+p.id)||0}승</small></th>`).join('')+'</tr>';
@@ -176,7 +182,7 @@ $('jf').onsubmit=async e=>{e.preventDefault();const n=$('nm').value.trim();if(!n
   me='u'+dev;set({['p|'+me]:{n,o:order()}});scrollTo(0,0);if(made)invite()};
 
 // ---- 대화상자
-const D=$('dlg'),show=h=>{D.innerHTML=h;const x=D.querySelector('#x');if(x)x.onclick=()=>D.close();if(!D.open)D.showModal()};
+const show=h=>{D.innerHTML=h;const x=D.querySelector('#x');if(x)x.onclick=()=>D.close();if(!D.open)D.showModal()};
 const X='<button class="w" id="x">닫기</button>';
 function invite(){const u=location.href.split('#')[0];
   show(`<h2>가족 초대</h2><p>이 링크를 톡방에 보내 주세요. 링크를 여는 사람은 누구나 참가할 수 있어요.</p><input id="lnk" readonly aria-label="초대 링크" value="${esc(u)}"><div class="a">${navigator.share?'<button class="p" id="sh">카톡 등으로 보내기</button>':''}<button class="w" id="cp">링크 복사</button>${X}</div>`);
@@ -187,6 +193,19 @@ const put=(p,k,v)=>{const key=`c|${G()}|${p}|${k}`;log.push([key,val(key)]);D.cl
 $('undo').onclick=()=>{const l=log.pop();if(l)set({[l[0]]:l[1]})};
 const PIP={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const die=f=>`<svg viewBox="0 0 54 54" aria-hidden="true"><rect x="2" y="2" width="50" height="50" rx="11" fill="#fff" stroke="#8d99c2" stroke-width="2"/>${PIP[f].map(i=>`<circle cx="${14+i%3*13}" cy="${14+(i/3|0)*13}" r="${f===1?7:4.6}" fill="${f===1?'#d3203a':'#12182b'}"/>`).join('')}</svg>`;
+const EX=[['에이스 ~ 식스','그 숫자의 눈만 더해요. 식스 칸이면 6만 세요.',[6,6,6,2,4],'식스 18점'],
+['초이스','조건 없이 5개를 모두 더해요.',[6,5,5,3,1],'20점'],
+['포카드','같은 눈이 4개 이상이면 5개를 모두 더해요.',[5,5,5,5,2],'22점'],
+['풀하우스','같은 눈 3개와 같은 눈 2개면 모두 더해요.',[4,4,4,6,6],'24점'],
+['스몰 스트레이트','눈 4개가 이어지면 돼요.',[1,2,3,4,6],'15점'],
+['라지 스트레이트','눈 5개가 모두 이어지면 돼요.',[2,3,4,5,6],'30점'],
+['야추','5개가 모두 같은 눈이에요.',[3,3,3,3,3],'50점']];
+$('rule').onclick=()=>{show(`<div class="ru"><h2>야추, 이렇게 해요</h2><p>주사위 5개로 족보를 만들어 12칸을 채우고, 합계가 가장 높은 사람이 이겨요.</p>
+<h3>내 차례에 할 일</h3><ol><li>주사위 5개를 모두 굴려요.</li><li>마음에 드는 건 남기고 나머지만 다시 굴려요. 처음 굴린 것까지 <b>최대 3번</b>이에요. 남겨 둔 주사위도 다시 굴릴 수 있어요.</li><li>점수판에서 내 빈칸 하나를 골라 점수를 적어요. 그러면 다음 사람 차례예요.</li></ol>
+<h3>꼭 기억할 것</h3><ul><li>한 칸은 한 번만 쓸 수 있어요.</li><li>맞는 족보가 없어도 꼭 한 칸을 채워야 해요. 조건에 안 맞는 칸을 고르면 <b>0점</b>이에요.</li><li>모두 12번씩 하면 끝나요.</li></ul>
+<h3>족보와 점수</h3>${EX.map(([n,t,d,v])=>`<div class="ex"><div>${n}<b>${v}</b></div><p>${t}</p>${d.map(die).join('')}</div>`).join('')}
+<h3>보너스 35점</h3><p>에이스부터 식스까지 6칸의 합이 63점 이상이면 35점을 더 받아요. 숫자마다 3개씩 모으면 딱 63점이에요.</p>
+<h3>처음 하는 사람을 위한 팁</h3><ul><li>4, 5, 6이 많이 나오면 윗칸에 적어 보너스를 노려요.</li><li>망한 차례에는 점수가 작은 에이스 칸을 버리는 게 덜 아까워요.</li><li>초이스는 아무 때나 쓸 수 있으니 뒤로 아껴 두면 좋아요.</li></ul></div><div class="a stk"><button class="p" id="x">알겠어요</button></div>`);D.scrollTop=0;D.querySelector('#x').blur()};
 function cell(p,k){
   const c=C.find(x=>x[0]===k),pl=players().find(x=>x.id===p),has=S(p,k)!==null;
   const foot=z=>`<div class="a">${z?'<button class="w" id="zero">0점 처리</button>':''}${has?'<button class="w" id="clr">칸 비우기</button>':''}${X}</div>`;
